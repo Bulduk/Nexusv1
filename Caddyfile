@@ -1,0 +1,34 @@
+# Nexus — Caddy reverse proxy + auto HTTPS
+# Set DOMAIN in .env, e.g. DOMAIN=nexus.yourdomain.com
+# For local dev: replace {$DOMAIN} with localhost
+
+{$DOMAIN} {
+  # Web dashboard
+  handle / {
+    reverse_proxy web:80
+  }
+
+  # API
+  handle /api/* {
+    reverse_proxy api:18080
+    header_up X-Real-IP {remote_host}
+    header_up X-Forwarded-For {remote_host}
+  }
+
+  # Stripe / NOWPayments webhooks
+  handle /webhooks/* {
+    reverse_proxy api:18080
+  }
+
+  # Compress responses
+  encode gzip
+
+  # Security headers
+  header {
+    X-Frame-Options DENY
+    X-Content-Type-Options nosniff
+    X-XSS-Protection "1; mode=block"
+    Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    -Server
+  }
+}
